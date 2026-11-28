@@ -20,11 +20,13 @@ jobs:
           node-version: 20
       - name: Install frontend dependencies
         run: npm install
-      - name: Build Tauri Windows bundles
+      - name: Build Tauri Windows app
         run: npm run tauri build
-      - name: Upload installers
+      - name: Upload standalone EXE and installers
         uses: actions/upload-artifact@v4
         with:
-          name: ddostool-windows-installers
-          path: src-tauri/target/release/bundle/**/*
+          name: ddostool-windows
+          path: |
+            src-tauri/target/release/ddostool.exe
+            src-tauri/target/release/bundle/**/*
           if-no-files-found: error
