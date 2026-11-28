@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
-type Probe = { host: string; port: number; reachable: boolean; latency_ms: number | null; checked_at: string; error: string | null };\ntype MinecraftStatus = { host: string; port: number; online: boolean; latency_ms: number | null; version: string | null; protocol: number | null; players_online: number | null; players_max: number | null; motd: string | null; checked_at: string; error: string | null };
+type Probe = { host: string; port: number; reachable: boolean; latency_ms: number | null; checked_at: string; error: string | null };
+type MinecraftStatus = { host: string; port: number; online: boolean; latency_ms: number | null; version: string | null; protocol: number | null; players_online: number | null; players_max: number | null; motd: string | null; checked_at: string; error: string | null };
 
 const DEFAULT_HOST = "103.98.194.81";
 const DEFAULT_PORT = 25565;
@@ -13,7 +14,9 @@ export default function App() {
   const [running, setRunning] = useState(false);
   const [latest, setLatest] = useState<Probe | null>(null);
   const [history, setHistory] = useState<Probe[]>([]);
-  const [error, setError] = useState("");\n  const [mcStatus, setMcStatus] = useState<MinecraftStatus | null>(null);\n  const [statusLoading, setStatusLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [mcStatus, setMcStatus] = useState<MinecraftStatus | null>(null);
+  const [statusLoading, setStatusLoading] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const busy = useRef(false);
 
@@ -34,7 +37,17 @@ export default function App() {
     }
   };
 
-  const checkMinecraftStatus = async () => {\n    setStatusLoading(true);\n    setError("");\n    try {\n      const result = await invoke<MinecraftStatus>("minecraft_status", { host: host.trim(), port: Number(port), timeoutMs: 2500 });\n      setMcStatus(result);\n    } catch (e) { setMcStatus(null); setError(String(e)); }\n    finally { setStatusLoading(false); }\n  };\n\n  const stop = () => {
+  const checkMinecraftStatus = async () => {
+    setStatusLoading(true);
+    setError("");
+    try {
+      const result = await invoke<MinecraftStatus>("minecraft_status", { host: host.trim(), port: Number(port), timeoutMs: 2500 });
+      setMcStatus(result);
+    } catch (e) { setMcStatus(null); setError(String(e)); }
+    finally { setStatusLoading(false); }
+  };
+
+  const stop = () => {
     if (timer.current !== undefined) window.clearInterval(timer.current);
     timer.current = undefined;
     setRunning(false);
@@ -84,7 +97,8 @@ export default function App() {
         <label>INTERVAL (MS)<input value={interval} onChange={e => setIntervalValue(e.target.value)} disabled={running} inputMode="numeric"/></label>
       </div>
       <div className="actions"><button className="primary" onClick={start} disabled={running}>Start monitoring</button><button className="secondary" onClick={stop} disabled={!running}>Stop</button><button className="secondary" onClick={checkMinecraftStatus} disabled={running || statusLoading}>{statusLoading ? "Checking..." : "Minecraft status"}</button><button className="ghost" onClick={() => { setHistory([]); setLatest(null); setMcStatus(null); setError(""); }} disabled={running || statusLoading}>Clear history</button></div>
-      {error && <p className="error">{error}</p>}\n      {mcStatus && <div className="mc-status"><div className="mc-status-head"><strong>{mcStatus.online ? "Minecraft server is online" : "Server offline"}</strong><span className="state ok">{mcStatus.online ? "JAVA STATUS OK" : "OFFLINE"}</span></div><div className="mc-grid"><div><small>VERSION</small><b>{mcStatus.version || "Unknown"}</b></div><div><small>PLAYERS</small><b>{mcStatus.players_online ?? "—"} / {mcStatus.players_max ?? "—"}</b></div><div><small>STATUS PING</small><b>{mcStatus.latency_ms?.toFixed(1) ?? "—"} ms</b></div></div>{mcStatus.motd && <p className="motd">{mcStatus.motd}</p>}</div>}
+      {error && <p className="error">{error}</p>}
+      {mcStatus && <div className="mc-status"><div className="mc-status-head"><strong>{mcStatus.online ? "Minecraft server is online" : "Server offline"}</strong><span className="state ok">{mcStatus.online ? "JAVA STATUS OK" : "OFFLINE"}</span></div><div className="mc-grid"><div><small>VERSION</small><b>{mcStatus.version || "Unknown"}</b></div><div><small>PLAYERS</small><b>{mcStatus.players_online ?? "—"} / {mcStatus.players_max ?? "—"}</b></div><div><small>STATUS PING</small><b>{mcStatus.latency_ms?.toFixed(1) ?? "—"} ms</b></div></div>{mcStatus.motd && <p className="motd">{mcStatus.motd}</p>}</div>}
       <p className="notice">Safety limit: minimum 1-second interval, maximum 1 probe per interval. Minecraft status reads public server metadata; TCP monitoring checks reachability. Neither simulates players or measures capacity.</p>
     </section>
     <section className="panel history">
